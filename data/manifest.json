@@ -1,0 +1,48 @@
+{
+  "corpusRoot": "..",
+  "sampleRate": 48000,
+  "ticksPerQuarter": 96,
+  "cueAssocToleranceSec": 0.015,
+  "violins": [
+    {
+      "violinId": 2,
+      "label": "Solo (live)",
+      "role": "solo_live",
+      "audioFile": "Source audio/Solo Violin track .mp3",
+      "noteMidiFile": "Source MIDI/MIDI Solo Violin track .mid",
+      "lightMidiFile": "Lighting/MIDI Solo Violin track .mid",
+      "lightIdMin": 48,
+      "lightIdMax": 72
+    },
+    {
+      "violinId": 1,
+      "label": "Violin 1 loop",
+      "role": "loop",
+      "audioFile": "Source audio/Violin 1 track loop .mp3",
+      "noteMidiFile": "Source MIDI/MIDI Violin 1 track loop .mid",
+      "lightMidiFile": "Lighting/MIDI Violin 1 track loop .mid",
+      "lightIdMin": 48,
+      "lightIdMax": 71
+    },
+    {
+      "violinId": 3,
+      "label": "Violin 3 loop",
+      "role": "loop",
+      "audioFile": "Source audio/Violin 3 loop .mp3",
+      "noteMidiFile": "Source MIDI/MIDI Violin 3 loop .mid",
+      "lightMidiFile": "Lighting/MIDI Violin 3 loop .mid",
+      "lightIdMin": 48,
+      "lightIdMax": 71
+    },
+    {
+      "violinId": 4,
+      "label": "Violin 4 loop",
+      "role": "loop",
+      "audioFile": "Source audio/Violin 4 loop .mp3",
+      "noteMidiFile": "Source MIDI/MIDI Violin 4.mid",
+      "lightMidiFile": "Lighting/Violin 4 (24-lane staircase).mid",
+      "lightIdMin": 48,
+      "lightIdMax": 71
+    }
+  ]
+}
