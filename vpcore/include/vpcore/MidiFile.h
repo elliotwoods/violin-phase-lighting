@@ -1,9 +1,10 @@
-// Minimal Standard MIDI File reader (formats 0 and 1, metrical timebase). The
-// corpus is Format-0 / single-track / 96 TPQ, but we parse the general case and
-// build a tempo map so tick->seconds is correct even if tempo changes.
+// Standard MIDI File reader (formats 0 and 1, metrical timebase). The corpus is
+// Format-0 / single-track / 96 TPQ, but the general case is handled and a tempo map
+// makes tick->seconds correct even across tempo changes.
 //
-// Rolled by hand on purpose (spec §10): the parse is small and a dependency would
-// leak into the public surface and risk a non-permissive license.
+// Backed by Craig Sapp's midifile (BSD-2, third_party/midifile), kept fully behind
+// this dependency-free public surface. The header word is still read directly so the
+// reported format and the SMPTE/zero-TPQ guards are authoritative.
 #pragma once
 
 #include <cstdint>

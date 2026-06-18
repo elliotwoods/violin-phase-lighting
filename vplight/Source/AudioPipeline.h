@@ -1,11 +1,11 @@
 // Live audio following, wired to the JUCE audio device but keeping the realtime
 // thread RT-safe (spec §6): the audio callback only downmixes to mono and pushes
 // into a lock-free FIFO and advances a sample counter. A worker thread drains the
-// FIFO, runs the FeatureExtractor + LiveFollower, and publishes NoteEvents into a
-// second lock-free FIFO that the message thread consumes.
+// FIFO, runs the Cycfi Q pitch/onset detector + LiveFollower, and publishes
+// NoteEvents into a second lock-free FIFO that the message thread consumes.
 #pragma once
 
-#include "vpcore/FeatureExtractor.h"
+#include "vpcore/IPitchOnsetDetector.h"
 #include "vpcore/LiveFollower.h"
 #include "vpcore/Score.h"
 #include "vpcore/Types.h"
@@ -50,8 +50,8 @@ private:
 
     const vpcore::Score&                     score_;
     vpcore::FollowerConfig                   followerCfg_;
-    std::unique_ptr<vpcore::FeatureExtractor> feature_;
-    std::unique_ptr<vpcore::LiveFollower>     follower_;
+    std::unique_ptr<vpcore::IPitchOnsetDetector> detector_;
+    std::unique_ptr<vpcore::LiveFollower>        follower_;
 
     // Lock-free sample FIFO (audio -> worker).
     juce::AbstractFifo        sampleFifo_{1 << 16};

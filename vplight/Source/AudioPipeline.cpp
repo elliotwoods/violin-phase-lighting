@@ -17,9 +17,9 @@ void AudioPipeline::audioDeviceAboutToStart(juce::AudioIODevice* device) {
     sampleRate_.store(sr);
     samplesProcessed_.store(0);
 
-    vpcore::FeatureConfig fc;
-    fc.sampleRate = sr;
-    feature_  = std::make_unique<vpcore::FeatureExtractor>(fc);
+    vpcore::PitchOnsetConfig pc;
+    pc.sampleRate = sr;
+    detector_ = vpcore::makeQDetector(pc);
     follower_ = std::make_unique<vpcore::LiveFollower>(score_, followerCfg_);
     recentFrames_.clear();
 
@@ -85,12 +85,12 @@ void AudioPipeline::run() {
                       chunk.begin() + size1);
         sampleFifo_.finishedRead(size1 + size2);
 
-        feature_->process(chunk.data(), static_cast<int>(chunk.size()));
+        detector_->feed(chunk.data(), static_cast<int>(chunk.size()));
 
         // Collect frames (for pitch) and onsets.
-        for (auto& f : feature_->drainFrames())
+        for (auto& f : detector_->drainFrames())
             recentFrames_.push_back(f);
-        const auto onsets = feature_->drainOnsets();
+        const auto onsets = detector_->drainOnsets();
         if (recentFrames_.size() > 4096)
             recentFrames_.erase(recentFrames_.begin(),
                                 recentFrames_.begin() + (recentFrames_.size() - 4096));

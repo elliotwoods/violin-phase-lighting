@@ -8,7 +8,7 @@ option(VPCORE_BUILD_TESTS "Build vpcore unit/integration tests" ON)
 option(VPLIGHT_BUILD_APP  "Build the JUCE shell application (vplight)" OFF)
 option(VPCORE_WITH_MP3    "Enable MP3 decoding in AudioFile (dr_mp3)" ON)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 

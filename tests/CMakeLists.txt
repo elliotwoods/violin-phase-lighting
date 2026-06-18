@@ -11,6 +11,7 @@ set(VPCORE_TEST_SOURCES
     test_fft.cpp
     test_audio.cpp
     test_features.cpp
+    test_qdetector.cpp
     test_aligner.cpp
     test_scenario.cpp
     test_follower.cpp

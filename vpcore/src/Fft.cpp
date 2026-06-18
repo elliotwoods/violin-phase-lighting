@@ -1,5 +1,16 @@
 #include "vpcore/Fft.h"
 
+// pocketfft's internal thread pool triggers C4324 (struct padded for alignment)
+// under MSVC /W4; harmless in vendored third-party code.
+#if defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4324)
+#endif
+#include "pocketfft/pocketfft_hdronly.h"
+#if defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
+
 #include <cmath>
 #include <stdexcept>
 
@@ -71,6 +82,45 @@ private:
     std::vector<std::complex<double>>  twiddles_;
 };
 
+// pocketfft-backed real FFT (BSD-3, third_party/pocketfft). Computes in double and
+// casts to complex<float>, mirroring Radix2Fft's internal precision so golden output
+// matches to float tolerance. fct=1.0 keeps the transform unnormalised (same as
+// Radix2Fft), and pocketfft's forward sign (exp(-2*pi*i...)) matches our twiddles.
+// Unlike Radix2Fft it accepts any size, not just powers of two.
+class PocketFft : public IRealFft {
+public:
+    explicit PocketFft(int n) : n_(n) {
+        if (n_ <= 0)
+            throw std::invalid_argument("FFT size must be positive");
+    }
+
+    int size() const override { return n_; }
+
+    void forward(const float* timeIn, std::complex<float>* freqOut) const override {
+        const std::size_t n = static_cast<std::size_t>(n_);
+        std::vector<double> in(n);
+        for (std::size_t i = 0; i < n; ++i)
+            in[i] = static_cast<double>(timeIn[i]);
+
+        const std::size_t bins = n / 2 + 1;
+        std::vector<std::complex<double>> out(bins);
+
+        const pocketfft::shape_t  shape{n};
+        const pocketfft::stride_t strideIn{static_cast<std::ptrdiff_t>(sizeof(double))};
+        const pocketfft::stride_t strideOut{
+            static_cast<std::ptrdiff_t>(sizeof(std::complex<double>))};
+        pocketfft::r2c(shape, strideIn, strideOut, /*axis=*/0, pocketfft::FORWARD,
+                       in.data(), out.data(), /*fct=*/1.0);
+
+        for (std::size_t i = 0; i < bins; ++i)
+            freqOut[i] = std::complex<float>(static_cast<float>(out[i].real()),
+                                             static_cast<float>(out[i].imag()));
+    }
+
+private:
+    int n_ = 0;
+};
+
 } // namespace
 
 void IRealFft::magnitude(const float* timeIn, std::vector<float>& magOut) const {
@@ -83,7 +133,7 @@ void IRealFft::magnitude(const float* timeIn, std::vector<float>& magOut) const 
 }
 
 std::unique_ptr<IRealFft> makeRealFft(int size) {
-    return std::make_unique<Radix2Fft>(size);
+    return std::make_unique<PocketFft>(size);
 }
 
 } // namespace vpcore
