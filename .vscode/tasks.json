@@ -1,0 +1,90 @@
+{
+  // Build/configure/test tasks for the CMake + MSVC (Visual Studio 18 2026) project.
+  // The app and the doctest suite both build into build/ (multi-config generator).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Run once after a fresh clone (or use setup.bat). Re-runnable; the VS generator
+      // also auto-regenerates on CMakeLists changes, so the build tasks don't depend on it.
+      "label": "CMake configure",
+      "type": "shell",
+      "command": "cmake",
+      "args": [
+        "-S", ".",
+        "-B", "build",
+        "-G", "Visual Studio 18 2026",
+        "-A", "x64",
+        "-DVPLIGHT_BUILD_APP=ON",
+        "-DTEST1_BUILD_APP=ON",
+        "-DJUCE_PATH=C:/juce"
+      ],
+      "problemMatcher": [],
+      "detail": "Configure CMake (all apps + tests) into build/. When adding a future app, add its -D<APP>_BUILD_APP=ON flag here."
+    },
+    {
+      "label": "Build vplight [RelWithDebInfo]",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "build", "--config", "RelWithDebInfo", "--target", "vplight"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$msCompile"],
+      "detail": "Build the JUCE app (has debug symbols; already-built default)."
+    },
+    {
+      "label": "Build vplight [Debug]",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "build", "--config", "Debug", "--target", "vplight"],
+      "group": "build",
+      "problemMatcher": ["$msCompile"],
+      "detail": "Build the JUCE app unoptimised (best for stepping; first build is slow)."
+    },
+    {
+      "label": "Build Test1_FollowTrivial [RelWithDebInfo]",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "build", "--config", "RelWithDebInfo", "--target", "Test1_FollowTrivial"],
+      "group": "build",
+      "problemMatcher": ["$msCompile"],
+      "detail": "Build the Test1_FollowTrivial verification app (debug symbols)."
+    },
+    {
+      "label": "Build Test1_FollowTrivial [Debug]",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "build", "--config", "Debug", "--target", "Test1_FollowTrivial"],
+      "group": "build",
+      "problemMatcher": ["$msCompile"],
+      "detail": "Build Test1_FollowTrivial unoptimised (best for stepping; first build is slow)."
+    },
+    {
+      "label": "Build vpcore_tests [RelWithDebInfo]",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "build", "--config", "RelWithDebInfo", "--target", "vpcore_tests"],
+      "group": "build",
+      "problemMatcher": ["$msCompile"],
+      "detail": "Build the headless doctest suite."
+    },
+    {
+      "label": "Build vpcore_tests [Debug]",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "build", "--config", "Debug", "--target", "vpcore_tests"],
+      "group": "build",
+      "problemMatcher": ["$msCompile"],
+      "detail": "Build the doctest suite unoptimised (best for stepping)."
+    },
+    {
+      "label": "Run vpcore_tests",
+      "type": "shell",
+      "command": "ctest",
+      "args": ["--test-dir", "build", "-C", "RelWithDebInfo", "--output-on-failure"],
+      "dependsOn": "Build vpcore_tests [RelWithDebInfo]",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "detail": "Build and run the doctest suite via ctest."
+    }
+  ]
+}

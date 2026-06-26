@@ -98,9 +98,13 @@ std::vector<ChromaOnsetFrame> OfflineAligner::computeFeatures(const AudioBuffer&
 }
 
 WarpPath OfflineAligner::align(const AudioBuffer& reference, const AudioBuffer& performance,
-                               const AlignConfig& config) {
+                               const AlignConfig& config, std::function<bool(double)> onProgress) {
+    if (onProgress && !onProgress(0.02))
+        return {};
     const std::vector<ChromaOnsetFrame> R = computeFeatures(reference, config);
     const std::vector<ChromaOnsetFrame> P = computeFeatures(performance, config);
+    if (onProgress && !onProgress(0.15))
+        return {};
 
     WarpPath warp;
     const int n = static_cast<int>(R.size());
@@ -133,6 +137,9 @@ WarpPath OfflineAligner::align(const AudioBuffer& reference, const AudioBuffer& 
     };
 
     for (int i = 0; i < n; ++i) {
+        if (onProgress && (i % 64 == 0) &&
+            !onProgress(0.15 + 0.8 * static_cast<double>(i) / static_cast<double>(n)))
+            return {};
         const int c   = jCenter(i);
         const int jlo = std::max(0, c - band);
         const int jhi = std::min(m - 1, c + band);

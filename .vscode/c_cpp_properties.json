@@ -1,0 +1,32 @@
+{
+  // IntelliSense config. If the CMake Tools extension is installed it supplies exact
+  // include paths/defines via configurationProvider; the explicit lists below are a
+  // fallback so headers still resolve without it. Adjust compilerPath/JUCE_PATH if
+  // your toolchain or JUCE location differs.
+  "version": 4,
+  "configurations": [
+    {
+      "name": "Win32",
+      "configurationProvider": "ms-vscode.cmake-tools",
+      "includePath": [
+        "${workspaceFolder}/vpcore/include",
+        "${workspaceFolder}/vplight/Source",
+        "${workspaceFolder}/Test1_FollowTrivial/Source",
+        "${workspaceFolder}/third_party/**",
+        "C:/juce/modules"
+      ],
+      "defines": [
+        "_DEBUG",
+        "UNICODE",
+        "_UNICODE",
+        "JUCE_WEB_BROWSER=0",
+        "JUCE_USE_CURL=0",
+        "JUCE_STANDALONE_APPLICATION=1"
+      ],
+      "compilerPath": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe",
+      "cStandard": "c17",
+      "cppStandard": "c++20",
+      "intelliSenseMode": "windows-msvc-x64"
+    }
+  ]
+}

@@ -8,6 +8,7 @@
 #include "vpcore/WarpPath.h"
 
 #include <array>
+#include <functional>
 #include <vector>
 
 namespace vpcore {
@@ -32,9 +33,11 @@ struct ChromaOnsetFrame {
 class OfflineAligner {
 public:
     // Aligns performance to reference, returning a WarpPath mapping reference time
-    // -> performance time.
+    // -> performance time. `onProgress` (optional) is called with a 0..1 fraction during
+    // the DTW pass; returning false aborts and yields an empty WarpPath (cancellation).
     static WarpPath align(const AudioBuffer& reference, const AudioBuffer& performance,
-                          const AlignConfig& config = {});
+                          const AlignConfig& config = {},
+                          std::function<bool(double)> onProgress = {});
 
     // Exposed for tests/tuning: compute the per-frame alignment features.
     static std::vector<ChromaOnsetFrame> computeFeatures(const AudioBuffer& audio,

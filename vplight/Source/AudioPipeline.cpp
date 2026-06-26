@@ -115,6 +115,21 @@ void AudioPipeline::run() {
             }
         }
 
+        // Time-driven advance: inside a repeated-note run, keep cues flowing even
+        // when a re-bow was missed. onTick is a no-op outside such runs. "now" comes
+        // from the input sample count (same timebase as the detector's onset times).
+        const double sr2 = sampleRate_.load();
+        if (sr2 > 0.0 && follower_) {
+            const double now = static_cast<double>(samplesProcessed_.load()) / sr2;
+            while (auto ev = follower_->onTick(now)) {
+                int s1, z1, s2, z2;
+                eventFifo_.prepareToWrite(1, s1, z1, s2, z2);
+                if (z1 > 0)
+                    eventBuf_[static_cast<std::size_t>(s1)] = *ev;
+                eventFifo_.finishedWrite(z1 + z2);
+            }
+        }
+
         const auto st = follower_->state();
         pubIndex_.store(st.index);
         pubTempo_.store(static_cast<float>(st.tempoRatio));

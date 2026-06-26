@@ -7,6 +7,7 @@
 namespace vpcore {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
+inline double hzToMidi(double hz) { return 69.0 + 12.0 * std::log2(hz / 440.0); }
 } // namespace
 
 FeatureExtractor::FeatureExtractor(FeatureConfig config) : config_(config) {
@@ -128,13 +129,65 @@ void FeatureExtractor::evaluateOnsets(bool flush) {
                 isLocalMax = false;
         }
 
-        if (isLocalMax && flux > threshold &&
-            frames_[i].tSec - lastOnsetTime_ >= config_.refractorySec) {
-            onsets_.push_back(Onset{frames_[i].tSec, flux});
-            lastOnsetTime_ = frames_[i].tSec;
+        const bool fluxOnset  = isLocalMax && flux > threshold;
+        // Pitch-change onset (legato boundary): the MPM pitch settles on a new note
+        // where the flux barely moved. Evaluated for every frame to keep onsets
+        // time-ordered with the flux onsets; backdated to the change start.
+        const bool   pitchOnset = updatePitchOnset(frames_[i]);
+        const double onsetT     = (pitchOnset && !fluxOnset) ? pitchOnsetTSec_ : frames_[i].tSec;
+
+        if ((fluxOnset || pitchOnset) && onsetT - lastOnsetTime_ >= config_.refractorySec) {
+            onsets_.push_back(Onset{onsetT, std::max(flux, 1e-6f)});
+            lastOnsetTime_ = onsetT;
         }
     }
     onsetCursor_ = limit;
+}
+
+// Tracks an EMA-smoothed MPM pitch quantised to the nearest semitone; returns true on
+// the frame where the settled semitone has changed by >= pitchChangeSemitones and held
+// pitchHoldFrames frames. Unvoiced frames (clarity < pitchChangeClarityMin) reset the
+// tracker so the next voiced note re-establishes. EMA + quantise + hold rejects vibrato.
+bool FeatureExtractor::updatePitchOnset(const Frame& fr) {
+    if (fr.f0Hz <= 0.0f || fr.f0Conf < config_.pitchChangeClarityMin) {
+        pitchEmaMidi_  = std::numeric_limits<double>::quiet_NaN();
+        pitchCurNote_  = std::numeric_limits<int>::min();
+        pitchCandNote_ = std::numeric_limits<int>::min();
+        pitchCandHold_ = 0;
+        return false;
+    }
+    const double midi = hzToMidi(fr.f0Hz);
+    if (std::isnan(pitchEmaMidi_)) {
+        pitchEmaMidi_  = midi;
+        pitchCurNote_  = (int)std::lround(midi);
+        pitchCandNote_ = std::numeric_limits<int>::min();
+        pitchCandHold_ = 0;
+        return false;
+    }
+    pitchEmaMidi_  = (1.0 - config_.pitchEmaAlpha) * pitchEmaMidi_ + config_.pitchEmaAlpha * midi;
+    const int note = (int)std::lround(pitchEmaMidi_);
+
+    if (std::abs(note - pitchCurNote_) <
+        std::max(1, (int)std::lround(config_.pitchChangeSemitones))) {
+        pitchCandNote_ = std::numeric_limits<int>::min();
+        pitchCandHold_ = 0;
+        return false;
+    }
+    if (note == pitchCandNote_) {
+        ++pitchCandHold_;
+    } else {
+        pitchCandNote_      = note;
+        pitchCandHold_      = 1;
+        pitchCandStartTSec_ = fr.tSec; // backdate the onset to the change start
+    }
+    if (pitchCandHold_ >= config_.pitchHoldFrames) {
+        pitchOnsetTSec_ = pitchCandStartTSec_;
+        pitchCurNote_   = note;
+        pitchCandNote_  = std::numeric_limits<int>::min();
+        pitchCandHold_  = 0;
+        return true;
+    }
+    return false;
 }
 
 float FeatureExtractor::computePitch(const float* frame, float& clarityOut) const {
@@ -208,7 +261,15 @@ float FeatureExtractor::computePitch(const float* frame, float& clarityOut) cons
     return tauRefined > 0.0f ? static_cast<float>(config_.sampleRate / tauRefined) : 0.0f;
 }
 
-std::vector<Frame> FeatureExtractor::drainFrames() { return std::move(frames_); }
+std::vector<Frame> FeatureExtractor::drainFrames() {
+    // Non-destructive: onset evaluation (evaluateOnsets / onsetCursor_ / the trailing
+    // mean+peak windows) indexes into frames_, so it must persist across drains. We
+    // return only the frames not yet handed out and advance a cursor.
+    std::vector<Frame> out(frames_.begin() + static_cast<std::ptrdiff_t>(framesDrainedCursor_),
+                           frames_.end());
+    framesDrainedCursor_ = frames_.size();
+    return out;
+}
 std::vector<Onset> FeatureExtractor::drainOnsets() { return std::move(onsets_); }
 
 } // namespace vpcore

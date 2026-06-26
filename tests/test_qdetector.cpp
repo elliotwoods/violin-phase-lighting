@@ -36,6 +36,46 @@ std::vector<Frame> runFrames(const AudioBuffer& audio) {
     return det->drainFrames();
 }
 
+// A single sustained pitch whose amplitude pulses (a detached re-bow on the SAME
+// note, the ~8m40s case). The floor between pulses (0.12, ~-18 dB) stays well above
+// the gate's release threshold so the gate never closes, and the pitch never
+// changes, so neither the gate-edge nor the pitch-change path can segment it: only
+// the envelope re-attack path can. Each period is a raised-cosine note bump
+// followed by a quiet floor.
+AudioBuffer renderSamePitchPulses(int midi, int pulses, double periodSec, double noteSec,
+                                  double sampleRate = 48000.0) {
+    AudioBuffer a;
+    a.sampleRate           = sampleRate;
+    const double freq      = midiToHz(midi);
+    const double twoPi     = 6.283185307179586;
+    const double floorAmp  = 0.12;
+    const double peakAmp   = 0.60;
+    const double leadSec   = 0.20; // silence before the first stroke (clean gate edge)
+    const double total     = leadSec + pulses * periodSec + 0.2;
+    const auto   n         = static_cast<std::size_t>(total * sampleRate);
+    a.samples.resize(n, 0.0f);
+    for (std::size_t i = 0; i < n; ++i) {
+        const double t = static_cast<double>(i) / sampleRate;
+        if (t < leadSec)
+            continue; // leading silence
+        const double pos = std::fmod(t - leadSec, periodSec);
+        double amp       = floorAmp;
+        if (pos < noteSec) {
+            const double w = 0.5 * (1.0 - std::cos(twoPi * pos / noteSec)); // 0..1..0
+            amp            = floorAmp + (peakAmp - floorAmp) * w;
+        }
+        a.samples[i] = static_cast<float>(amp * std::sin(twoPi * freq * t));
+    }
+    return a;
+}
+
+int countOnsets(const AudioBuffer& audio, const PitchOnsetConfig& cfg) {
+    auto det = makeQDetector(cfg);
+    det->feed(audio.samples.data(), static_cast<int>(audio.samples.size()));
+    det->finish();
+    return static_cast<int>(det->drainOnsets().size());
+}
+
 } // namespace
 
 TEST_CASE("QDetector: onset precision/recall and timing on Tier-1 tones") {
@@ -88,6 +128,28 @@ TEST_CASE("QDetector: accurate pitch on a steady tone and under vibrato") {
     CHECK(pitchErrorSemitones(69, 0.0) < 0.2);   // steady A4
     CHECK(pitchErrorSemitones(74, 0.0) < 0.2);   // steady D5
     CHECK(pitchErrorSemitones(69, 30.0) < 0.4);  // +/-30 cents vibrato
+}
+
+TEST_CASE("QDetector: re-attack path segments repeated same-pitch notes") {
+    const int pulses = 8;
+    const AudioBuffer audio = renderSamePitchPulses(69, pulses, 0.30, 0.18);
+
+    PitchOnsetConfig base = cfgFor(audio);
+
+    // With the re-attack path disabled (riseRatio <= 1) the gate stays open and the
+    // pitch never changes, so the detector sees the whole thing as ONE note.
+    PitchOnsetConfig off = base;
+    off.reattackRiseRatio = 1.0f;
+    const int onsetsOff = countOnsets(audio, off);
+    CAPTURE(onsetsOff);
+    CHECK(onsetsOff <= 2);
+
+    // With it enabled (default), each detached re-bow is segmented.
+    const int onsetsOn = countOnsets(audio, base);
+    CAPTURE(onsetsOn);
+    CHECK(onsetsOn >= pulses - 2);
+    CHECK(onsetsOn <= pulses + 3);
+    CHECK(onsetsOn > onsetsOff);
 }
 
 TEST_CASE("QDetector: pitch tolerates additive noise") {

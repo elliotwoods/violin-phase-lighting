@@ -15,12 +15,21 @@ set(VPCORE_TEST_SOURCES
     test_aligner.cpp
     test_scenario.cpp
     test_follower.cpp
+    test_follow_chain.cpp
+    test_playhead.cpp
     test_endtoend.cpp
     test_integration.cpp
+    test_bpmschedule.cpp
+    test_levels.cpp
 )
 
 add_executable(vpcore_tests ${VPCORE_TEST_SOURCES})
 target_link_libraries(vpcore_tests PRIVATE vpcore doctest::doctest)
+
+# test_playhead.cpp benchmarks the JUCE-free playhead motion filters that live with the
+# Test1_FollowTrivial app (PlayheadSmoother.h / VelocityPlayhead.h). They include only
+# std headers, so the core test target can exercise them directly for runnable coverage.
+target_include_directories(vpcore_tests PRIVATE ${CMAKE_SOURCE_DIR}/Test1_FollowTrivial/Source)
 
 # doctest specialises std::tuple, which the latest MSVC flags under C5285. Harmless.
 if (MSVC)

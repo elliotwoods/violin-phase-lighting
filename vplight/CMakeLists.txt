@@ -26,6 +26,7 @@ target_sources(vplight PRIVATE
     Source/Main.cpp
     Source/MainComponent.cpp
     Source/AudioPipeline.cpp
+    Source/AudioSimRunner.cpp
 )
 
 target_compile_definitions(vplight PRIVATE
@@ -39,6 +40,7 @@ target_link_libraries(vplight PRIVATE
     vpcore
     juce::juce_audio_utils
     juce::juce_audio_devices
+    juce::juce_audio_basics
     juce::juce_osc
     juce::juce_gui_basics
     juce::juce_recommended_config_flags

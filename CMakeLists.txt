@@ -6,6 +6,7 @@ project(violin_phase_lighting LANGUAGES CXX)
 # ----------------------------------------------------------------------------
 option(VPCORE_BUILD_TESTS "Build vpcore unit/integration tests" ON)
 option(VPLIGHT_BUILD_APP  "Build the JUCE shell application (vplight)" OFF)
+option(TEST1_BUILD_APP    "Build the Test1_FollowTrivial verification app" OFF)
 option(VPCORE_WITH_MP3    "Enable MP3 decoding in AudioFile (dr_mp3)" ON)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -36,4 +37,10 @@ endif()
 
 if (VPLIGHT_BUILD_APP)
     add_subdirectory(vplight)
+endif()
+
+# Added after vplight so, when both are on, vplight brings JUCE in first and
+# Test1_FollowTrivial reuses it (its add_subdirectory(JUCE) is guarded).
+if (TEST1_BUILD_APP)
+    add_subdirectory(Test1_FollowTrivial)
 endif()

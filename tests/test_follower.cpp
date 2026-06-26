@@ -186,6 +186,45 @@ TEST_CASE("No permanent desync over a long run with sparse perturbations") {
     CHECK(vptest::indexCorrectness(evs, r.expected) > 0.8);
 }
 
+TEST_CASE("onTick advances through a repeated-pitch run when onsets are missed") {
+    // A run of the same note (the ~8m40s case): 12 re-bows all at pitch 69.
+    std::vector<Note> notes;
+    for (int i = 0; i < 12; ++i)
+        notes.push_back(Note{0.3 + i * 0.25, 69, 0.2});
+    const Score score = buildScore(notes);
+
+    LiveFollower fol(score);
+    // Establish position + tempo with two real onsets, then drop the rest.
+    fol.onOnset(0.30, static_cast<float>(midiToHz(69)), 1.0f); // index 0
+    fol.onOnset(0.55, static_cast<float>(midiToHz(69)), 1.0f); // index 1
+    REQUIRE(fol.state().index == 1);
+
+    int ticks = 0;
+    for (double now = 0.56; now <= 4.0; now += 0.01)
+        if (fol.onTick(now))
+            ++ticks;
+
+    // The index kept climbing on the tempo grid instead of stalling at 1.
+    CAPTURE(ticks);
+    CHECK(fol.state().index >= 8);
+}
+
+TEST_CASE("onTick does not advance outside a repeated-pitch run") {
+    // Varied pitches: the next note differs, so the time-driven net stays disabled
+    // and normal passages remain purely onset-driven.
+    const std::vector<Note> notes = buildPatternNotes(4);
+    const Score score = buildScore(notes);
+
+    LiveFollower fol(score);
+    fol.onOnset(notes[0].refTimeSec, static_cast<float>(midiToHz(notes[0].pitchMidi)), 1.0f);
+    fol.onOnset(notes[1].refTimeSec, static_cast<float>(midiToHz(notes[1].pitchMidi)), 1.0f);
+    const int idxBefore = fol.state().index;
+
+    for (double now = notes[1].refTimeSec; now <= notes.back().refTimeSec + 2.0; now += 0.01)
+        CHECK(!fol.onTick(now));
+    CHECK(fol.state().index == idxBefore);
+}
+
 TEST_CASE("forceResync sets the index for the manual backup control") {
     const std::vector<Note> notes = buildPatternNotes(4);
     const Score score = buildScore(notes);

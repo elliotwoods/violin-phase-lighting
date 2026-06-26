@@ -11,6 +11,10 @@ CueRouter::CueRouter(const Score& score, AdsrEngine& adsr, OutputSink& sink, Clo
 
 void CueRouter::triggerCue(const LightCue& cue, double tSec) {
     adsr_.trigger(cue.lightId, cue.velocity, tSec);
+    // Discrete trigger for the MIDI transport (OSC stays on the continuous render
+    // path below). The matching release is emitted from tick() when the scheduled
+    // release action (velocity -1) fires.
+    sink_.sendLightOn(cue.lightId, cue.velocity);
     if (!isActive_[cue.lightId]) {
         isActive_[cue.lightId] = true;
         activeChannels_.push_back(cue.lightId);
@@ -19,7 +23,13 @@ void CueRouter::triggerCue(const LightCue& cue, double tSec) {
     const double releaseAt = tSec + std::max(0.0, cue.durationSec);
     scheduled_.push_back({releaseAt, cue.lightId, -1});
     std::sort(scheduled_.begin() + static_cast<std::ptrdiff_t>(scheduledPos_), scheduled_.end(),
-              [](const TimedAction& a, const TimedAction& b) { return a.t < b.t; });
+              [](const TimedAction& a, const TimedAction& b) {
+                  if (a.t != b.t)
+                      return a.t < b.t;
+                  // At equal times, a trigger must precede a release so a zero-duration
+                  // cue emits note-on then note-off (std::sort is not stable).
+                  return (a.velocity >= 0) && (b.velocity < 0);
+              });
 }
 
 void CueRouter::onNoteEvent(const NoteEvent& event) {
@@ -41,7 +51,13 @@ void CueRouter::scheduleBaked(const std::vector<LightCue>& cues) {
         }
     }
     std::sort(scheduled_.begin(), scheduled_.end(),
-              [](const TimedAction& a, const TimedAction& b) { return a.t < b.t; });
+              [](const TimedAction& a, const TimedAction& b) {
+                  if (a.t != b.t)
+                      return a.t < b.t;
+                  // At equal times, a trigger must precede a release so a zero-duration
+                  // cue emits note-on then note-off (std::sort is not stable).
+                  return (a.velocity >= 0) && (b.velocity < 0);
+              });
     scheduledPos_ = 0;
 }
 
@@ -51,10 +67,13 @@ void CueRouter::tick() {
     // Fire all scheduled actions due at or before now.
     while (scheduledPos_ < scheduled_.size() && scheduled_[scheduledPos_].t <= now + 1e-9) {
         const TimedAction& a = scheduled_[scheduledPos_];
-        if (a.velocity >= 0)
+        if (a.velocity >= 0) {
             adsr_.trigger(a.lightId, a.velocity, a.t);
-        else
+            sink_.sendLightOn(a.lightId, a.velocity); // baked trigger -> MIDI note-on
+        } else {
             adsr_.release(a.lightId, a.t);
+            sink_.sendLightOff(a.lightId); // trigger's matching release -> MIDI note-off
+        }
         ++scheduledPos_;
     }
 

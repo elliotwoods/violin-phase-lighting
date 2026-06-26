@@ -10,14 +10,17 @@ set(VPCORE_SOURCES
     src/Fft.cpp
     src/AudioFile.cpp
     src/FeatureExtractor.cpp
+    src/FeatureDetector.cpp
     src/QFeatureExtractor.cpp
     src/WarpPath.cpp
     src/OfflineAligner.cpp
+    src/SymbolicAligner.cpp
     src/WarpModel.cpp
     src/SyntheticGenerator.cpp
     src/Scenario.cpp
     src/LiveFollower.cpp
     src/CueRouter.cpp
+    src/BpmSchedule.cpp
 )
 
 add_library(vpcore STATIC ${VPCORE_SOURCES})

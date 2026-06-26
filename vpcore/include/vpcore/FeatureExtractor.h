@@ -7,6 +7,7 @@
 #include "vpcore/Fft.h"
 #include "vpcore/Types.h"
 
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -36,6 +37,19 @@ struct FeatureConfig {
     // Pitch acceptance: clarity (NSDF peak height) below this -> f0Conf reported but
     // treated as unvoiced by consumers if desired.
     float  clarityThreshold = 0.5f;
+
+    // Pitch-change onsets (distinct from Q's): a smooth slur produces little spectral
+    // flux, so on top of flux peaks the STFT detector also emits an onset when its own
+    // per-frame MPM pitch settles on a new note. The MPM pitch is EMA-smoothed and
+    // quantised to the nearest semitone; an onset fires when that semitone changes by
+    // >= pitchChangeSemitones and holds pitchHoldFrames frames (clarity >=
+    // pitchChangeClarityMin), subject to the existing refractorySec spacing. EMA +
+    // quantise + hold rejects vibrato. pitchChangeClarityMin is separate from (and
+    // usually below) clarityThreshold so legato pitch tracking is not starved.
+    float  pitchEmaAlpha          = 0.3f;
+    float  pitchChangeSemitones   = 1.0f;
+    int    pitchHoldFrames        = 3;
+    float  pitchChangeClarityMin  = 0.3f;
 };
 
 class FeatureExtractor {
@@ -62,6 +76,7 @@ public:
 private:
     void processFrame();           // consume one fftSize window at readPos_
     void evaluateOnsets(bool flush); // peak-pick onsets up to the available lookahead
+    bool updatePitchOnset(const Frame& fr); // legato pitch-change onset detector
     float computePitch(const float* frame, float& clarityOut) const;
 
     FeatureConfig             config_;
@@ -74,8 +89,17 @@ private:
     std::vector<Frame>        frames_;       // onsetStrength holds the spectral flux
     std::vector<Onset>        onsets_;
     std::size_t               onsetCursor_ = 0; // next frame index to peak-pick
+    std::size_t               framesDrainedCursor_ = 0; // next frame index to hand to drainFrames
     double                    lastOnsetTime_ = -1e9;
     bool                      finished_ = false;
+
+    // Pitch-change onset tracker state (see updatePitchOnset).
+    double                    pitchEmaMidi_       = std::numeric_limits<double>::quiet_NaN();
+    int                       pitchCurNote_       = std::numeric_limits<int>::min();
+    int                       pitchCandNote_      = std::numeric_limits<int>::min();
+    int                       pitchCandHold_      = 0;
+    double                    pitchCandStartTSec_ = 0.0;
+    double                    pitchOnsetTSec_     = 0.0;
 };
 
 } // namespace vpcore

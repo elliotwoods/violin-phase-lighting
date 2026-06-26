@@ -1,0 +1,75 @@
+{
+  // Run & Debug configs (MSVC Windows debugger from the C/C++ extension).
+  // IMPORTANT: cwd is the project root so the app's findManifest() locates
+  // data/manifest.json (it only searches a few levels above the cwd; from the exe
+  // folder the real corpus is out of reach and it falls back to a synthetic violin).
+  //
+  // FUTURE APPS: copy a "Debug <app> [..]" block, point program at
+  //   build/<App>/<App>_artefacts/<config>/<Product Name>.exe
+  // and set preLaunchTask to its matching "Build <app> [..]" task (add that task in
+  // tasks.json, and the -D<APP>_BUILD_APP=ON flag in the CMake configure task).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug vplight [RelWithDebInfo]",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/vplight/vplight_artefacts/RelWithDebInfo/Violin Phase Lighting.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build vplight [RelWithDebInfo]"
+    },
+    {
+      "name": "Debug vplight [Debug]",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/vplight/vplight_artefacts/Debug/Violin Phase Lighting.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build vplight [Debug]"
+    },
+    {
+      "name": "Debug Test1_FollowTrivial [RelWithDebInfo]",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Test1_FollowTrivial/Test1_FollowTrivial_artefacts/RelWithDebInfo/Test1 Follow Trivial.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build Test1_FollowTrivial [RelWithDebInfo]"
+    },
+    {
+      "name": "Debug Test1_FollowTrivial [Debug]",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/Test1_FollowTrivial/Test1_FollowTrivial_artefacts/Debug/Test1 Follow Trivial.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build Test1_FollowTrivial [Debug]"
+    },
+    {
+      "name": "Debug vpcore_tests [RelWithDebInfo]",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/tests/RelWithDebInfo/vpcore_tests.exe",
+      // Run a subset with e.g. "args": ["--test-case=*BPM*", "--success"].
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build vpcore_tests [RelWithDebInfo]"
+    },
+    {
+      "name": "Debug vpcore_tests [Debug]",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/tests/Debug/vpcore_tests.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Build vpcore_tests [Debug]"
+    }
+  ]
+}

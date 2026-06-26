@@ -1,0 +1,9 @@
+{
+  // ms-vscode.cpptools provides the cppvsdbg debugger used by launch.json and C/C++
+  // IntelliSense. ms-vscode.cmake-tools is optional but gives accurate IntelliSense
+  // (it acts as the configurationProvider in c_cpp_properties.json).
+  "recommendations": [
+    "ms-vscode.cpptools",
+    "ms-vscode.cmake-tools"
+  ]
+}
